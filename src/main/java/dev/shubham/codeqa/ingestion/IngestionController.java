@@ -1,5 +1,9 @@
 package dev.shubham.codeqa.ingestion;
 
+import dev.shubham.codeqa.ingestion.dto.IngestionRequestDto;
+import dev.shubham.codeqa.ingestion.dto.IngestionResponseDto;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -7,8 +11,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
-import java.util.Map;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/ingest")
 public class IngestionController {
@@ -20,27 +24,22 @@ public class IngestionController {
     }
 
     @PostMapping
-    public ResponseEntity<Map<String, Object>> ingest(@RequestBody Map<String, String> request) {
-        String path = request.get("path");
+    public ResponseEntity<IngestionResponseDto> ingest(@RequestBody IngestionRequestDto ingestionRequestDto) {
+        String path = ingestionRequestDto.getPath();
 
         if (path == null || path.isBlank()) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("error", "Request body must contain a 'path' field"));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
         try {
             int chunksStored = ingestionService.ingest(path);
-            return ResponseEntity.ok(Map.of(
-                    "status", "success",
-                    "chunksStored", chunksStored,
-                    "path", path
-            ));
+            return ResponseEntity.ok(new IngestionResponseDto("success", chunksStored, path));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("error", e.getMessage()));
+            log.error(e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         } catch (IOException e) {
-            return ResponseEntity.internalServerError()
-                    .body(Map.of("error", "Ingestion failed: " + e.getMessage()));
+            log.error(e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
 }
