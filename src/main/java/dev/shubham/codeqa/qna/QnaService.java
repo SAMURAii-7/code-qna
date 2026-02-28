@@ -1,10 +1,10 @@
 package dev.shubham.codeqa.qna;
 
-import dev.shubham.codeqa.ingestion.IngestionService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
+import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -14,17 +14,13 @@ import java.util.stream.Collectors;
 @Service
 public class QnaService {
 
-    // How many chunks to retrieve from the vector store per question.
-    // 4 is a good starting point — enough context without overloading the prompt.
     private static final int TOP_K = 4;
 
-    private final IngestionService ingestionService;
+    private final VectorStore vectorStore;
     private final ChatClient chatClient;
 
-    public QnaService(IngestionService ingestionService, ChatClient.Builder chatClientBuilder) {
-        this.ingestionService = ingestionService;
-        // ChatClient is Spring AI's fluent interface for talking to the LLM.
-        // We build it here from the autoconfigured builder that Spring AI provides.
+    public QnaService(VectorStore vectorStore, ChatClient.Builder chatClientBuilder) {
+        this.vectorStore = vectorStore;
         this.chatClient = chatClientBuilder.build();
     }
 
@@ -40,7 +36,7 @@ public class QnaService {
         // Spring AI embeds the question using nomic-embed-text (same model used during
         // ingestion — critical that it's the same, so vectors are in the same space),
         // then finds the TOP_K chunks whose vectors are closest to the question vector.
-        List<Document> relevantChunks = ingestionService.getVectorStore()
+        List<Document> relevantChunks = vectorStore
                         .similaritySearch(
                                 SearchRequest.builder()
                                         .query(question)

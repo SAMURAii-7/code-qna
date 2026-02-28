@@ -1,9 +1,8 @@
 package dev.shubham.codeqa.ingestion;
 
-import dev.shubham.codeqa.config.VectorStoreConfig;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
-import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +17,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
+@Getter
 @Slf4j
 @Service
 public class IngestionService {
@@ -26,42 +26,20 @@ public class IngestionService {
     private static final int CHUNK_OVERLAP = 200;
 
     private static final Set<String> SUPPORTED_EXTENSIONS = Set.of(
-            // Java
-            ".java",
-            // JavaScript / TypeScript / React / Angular
-            ".js", ".ts", ".jsx", ".tsx",
-            // Python
-            ".py",
-            // Config files — useful for understanding project structure
-            ".yml", ".yaml", ".properties", ".json",
-            // Web
-            ".html", ".css"
+            ".java", ".js", ".ts", ".jsx", ".tsx",
+            ".py", ".yml", ".yaml", ".properties",
+            ".json", ".html", ".css"
     );
+
     private static final Set<String> EXCLUDED_DIRECTORIES = Set.of(
-            // Java
-            "target", "build",
-            // JS
-            "node_modules", "dist",
-            // Python
-            "__pycache__", ".venv"
+            "target", "build", "node_modules",
+            "dist", "__pycache__", ".venv"
     );
 
-    private final EmbeddingModel embeddingModel;
-    private final VectorStoreConfig vectorStoreConfig;
+    private final VectorStore vectorStore;
 
-    // No longer final — we'll replace it on each ingest call
-    private VectorStore vectorStore;
-
-    public IngestionService(EmbeddingModel embeddingModel,
-                            VectorStoreConfig vectorStoreConfig,
-                            VectorStore vectorStore) {
-        this.embeddingModel = embeddingModel;
-        this.vectorStoreConfig = vectorStoreConfig;
+    public IngestionService(VectorStore vectorStore) {
         this.vectorStore = vectorStore;
-    }
-
-    public VectorStore getVectorStore() {
-        return vectorStore;
     }
 
     public int ingest(String projectPath) throws IOException {
@@ -70,10 +48,6 @@ public class IngestionService {
         if (!Files.isDirectory(root)) {
             throw new IllegalArgumentException("Not a directory: " + projectPath);
         }
-
-        // Nuke the old store and create a fresh one before every ingestion
-        log.info("Resetting vector store...");
-        this.vectorStore = vectorStoreConfig.freshVectorStore(embeddingModel);
 
         log.info("Starting ingestion: {}", root.toAbsolutePath());
 

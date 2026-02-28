@@ -2,15 +2,26 @@ spring:
   application:
     name: codeqa
 
+  datasource:
+    url: jdbc:postgresql://localhost:5433/codeqna
+    username: postgres
+    password: root
+    driver-class-name: org.postgresql.Driver
+
   ai:
     ollama:
       base-url: http://localhost:11434
-
       chat:
         model: qwen2.5-coder:7b
         options:
           temperature: 0.1
           num-ctx: 8192
-
       embedding:
         model: nomic-embed-text
+
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        index-type: hnsw
+        distance-type: cosine_distance
+        dimensions: 768
