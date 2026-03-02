@@ -32,10 +32,9 @@ public class QnaService {
      */
     public String answer(String question) {
 
-        // Step 1: Similarity search
-        // Spring AI embeds the question using nomic-embed-text (same model used during
-        // ingestion — critical that it's the same, so vectors are in the same space),
-        // then finds the TOP_K chunks whose vectors are closest to the question vector.
+        // Similarity Search
+        // Embedding the question using the same model which embedded the ingestion (important)
+        // finds the TOP_K chunks whose vectors are closest to the question vector
         List<Document> relevantChunks = vectorStore
                         .similaritySearch(
                                 SearchRequest.builder()
@@ -49,25 +48,18 @@ public class QnaService {
                     "Make sure you have ingested the project first.";
         }
 
-        // Log which source files were retrieved — useful for debugging retrieval quality
         relevantChunks.forEach(doc ->
                 log.debug("Retrieved chunk from: {} (chunk {})",
                         doc.getMetadata().get("source"),
                         doc.getMetadata().get("chunkIndex"))
         );
 
-        // Step 2: Build the context string
-        // Concatenate the retrieved chunks into one block of text.
-        // We also include the source file name so the LLM can reference it in its answer.
+        // Concatenate the retrieved chunks into one block of text along with file name
         String context = relevantChunks.stream()
                 .map(doc -> "// Source: " + doc.getMetadata().get("source") + "\n"
                         + doc.getText())
                 .collect(Collectors.joining("\n\n---\n\n"));
 
-        // Step 3: Prompt assembly
-        // This is the RAG prompt — we give the LLM the retrieved code as context
-        // and instruct it to answer only from that context.
-        // "Grounded" means the answer is anchored to real code, not the LLM hallucinating.
         String prompt = """
             You are an expert developer assistant analyzing a specific codebase.
             You will be given relevant code snippets and a question.
@@ -91,7 +83,6 @@ public class QnaService {
 
         log.info("Sending prompt to LLM with {} chunks as context", relevantChunks.size());
 
-        // Step 4: Send to qwen2.5-coder:7b and return the response
         return chatClient.prompt()
                 .user(prompt)
                 .call()

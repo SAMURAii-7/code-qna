@@ -1,6 +1,6 @@
 # CodeQnA - Local Codebase Q&A Tool
 
-A fully local, AI-powered tool for asking natural language questions about any codebase. Built with Spring Boot and Spring AI, powered by local LLMs via Ollama. No external API calls — everything runs on your machine.
+A fully local, AI-powered tool for asking natural language questions about any codebase. Built with Spring Boot and Spring AI, powered by local LLMs via Ollama. No external API calls - everything runs on your machine.
 
 ---
 
@@ -14,20 +14,6 @@ Point it at a Java, JavaScript/TypeScript, or Python project, ingest the source 
 - *"Is this a good design pattern?"*
 
 The app chunks your source files, generates embeddings, stores them in a vector store, and uses RAG (Retrieval-Augmented Generation) to retrieve relevant code and answer questions grounded in your actual codebase.
-
----
-
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Framework | Spring Boot 3.5.x |
-| AI Framework | Spring AI 1.1.x |
-| LLM | Ollama (local) — `qwen2.5-coder:7b` |
-| Embedding Model | Ollama (local) — `nomic-embed-text` |
-| Vector Store | Spring AI `SimpleVectorStore` (in-memory) → pgvector (planned) |
-| Language | Java 21 |
-| Build | Maven |
 
 ---
 
@@ -109,8 +95,6 @@ Content-Type: application/json
 }
 ```
 
-> Each ingest call resets the vector store — previous ingestion data is cleared automatically.
-
 ### Ask a question
 
 ```http
@@ -173,33 +157,13 @@ Key settings:
 
 ## Known Limitations
 
-- **In-memory vector store** — embeddings are lost on restart; re-ingest after restarting the app. pgvector migration planned (Milestone 3).
 - **Structured file chunking** — files like `package.json` and `pom.xml` may be split across chunk boundaries, limiting dependency version analysis.
 - **Retrieval coverage** — only the top 4 most semantically similar chunks are sent to the LLM per question. A concept spread across many files may not be fully captured.
 - **Model knowledge cutoff** — the LLM's training data has a cutoff date; questions about latest framework versions or recent APIs may not be accurate.
 
 ---
 
-## Project Structure
-
-```
-src/main/java/dev/shubham/codeqa/
-├── CodeqaApplication.java
-├── config/
-│   └── VectorStoreConfig.java       # Vector store bean — swap here for pgvector
-├── ingestion/
-│   ├── IngestionService.java        # File walking, chunking, embedding
-│   └── IngestionController.java     # POST /api/ingest
-└── qna/
-    ├── QnaService.java              # Similarity search, prompt assembly, LLM call
-    └── QnaController.java           # POST /api/qna
-```
-
----
-
 ## Hardware Notes (AMD GPU)
 
-On Windows, Ollama uses **DirectML** for AMD GPU acceleration (ROCm is Linux-only). For best performance:
-- Keep GPU drivers up to date via AMD Adrenalin
-- Set `OLLAMA_KEEP_ALIVE=60m` as a system environment variable to keep models warm in VRAM
-- The `qwen2.5-coder:7b` model uses ~5-6GB VRAM — well within the 20GB available on an AMD 7900 XT
+- Can set `OLLAMA_KEEP_ALIVE=60m` as a system environment variable to keep models warm in VRAM
+- The `qwen2.5-coder:7b` model uses ~5-6GB VRAM
