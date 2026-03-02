@@ -171,7 +171,7 @@ Key settings:
 
 ---
 
-## Hardware Notes (AMD GPU)
+## Hardware Notes
 
 - Can set `OLLAMA_KEEP_ALIVE=60m` as a system environment variable to keep models warm in VRAM
 - The `qwen2.5-coder:7b` model uses ~5-6GB VRAM
