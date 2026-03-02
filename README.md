@@ -52,6 +52,7 @@ This pattern is called **RAG — Retrieval-Augmented Generation**:
 - Java 21
 - Maven
 - [Ollama](https://ollama.com/download) installed and running
+- Vector DB - PostgreSQL with pgvector
 - AMD, NVIDIA, or Apple Silicon GPU recommended (CPU works but is slow)
 
 Pull the required models before running:
@@ -59,6 +60,11 @@ Pull the required models before running:
 ```bash
 ollama pull qwen2.5-coder:7b
 ollama pull nomic-embed-text
+```
+
+Create a DB in your local PostgreSQL for CodeQnA to use and create pgvector extension:
+```postgresql
+CREATE EXTENSION IF NOT EXISTS vector;
 ```
 
 ---
@@ -70,6 +76,8 @@ ollama pull nomic-embed-text
 ```
 
 The app starts on `http://localhost:8080`. Ollama must be running on `http://localhost:11434`.
+
+The app can be used through API clients like Postman, CLI tools like curl or through the Swagger client at `http://localhost:8080/swagger-ui.html` 
 
 ---
 
